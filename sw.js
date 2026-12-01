@@ -5,7 +5,7 @@
  *  - 图片等静态资源：缓存优先（内容带 hash 语义，基本不变）
  *  - 统计接口等第三方请求：完全不接管
  */
-var CACHE = 'gg-v4';
+var CACHE = 'gg-v5';
 var SWR_URLS = ['/game-guide/', '/game-guide/index.html', '/game-guide/assets/articles.js'];
 
 self.addEventListener('install', function (e) {
