@@ -5,8 +5,8 @@
  *  - 图片等静态资源：缓存优先（内容带 hash 语义，基本不变）
  *  - 统计接口等第三方请求：完全不接管
  */
-var CACHE = 'gg-v7';
-var SWR_URLS = ['/game-guide/', '/game-guide/index.html', '/game-guide/stats.html', '/game-guide/assets/articles.js', '/game-guide/assets/bg.webp', '/game-guide/assets/mascot-cake.webp', '/game-guide/assets/cover-yongheng-v2.webp'];
+var CACHE = 'gg-v8';
+var SWR_URLS = ['/game-guide/', '/game-guide/index.html', '/game-guide/stats.html', '/game-guide/assets/articles.js', '/game-guide/assets/bg.webp', '/game-guide/assets/mascot-cake-v2.webp', '/game-guide/assets/cover-yongheng-v2.webp'];
 
 self.addEventListener('install', function (e) {
   e.waitUntil(
