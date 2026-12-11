@@ -1,11 +1,12 @@
 /* 站点加速 Service Worker
  * 策略：
- *  - 页面导航（index.html 及 ?a= 深链）：SWR —— 缓存秒回，后台静默更新
+ *  - 页面导航（index.html 及 ?a= 深链）：网络优先 + 缓存兜底（3.5s 超时）
+ *    —— 保证改版后重新打开就看到最新内容，不再需要刷两次
  *  - articles.js / g/ 分站页：SWR —— 缓存秒回，后台静默更新
  *  - 图片等静态资源：缓存优先（内容带 hash 语义，基本不变）
  *  - 统计接口等第三方请求：完全不接管
  */
-var CACHE = 'gg-v19';
+var CACHE = 'gg-v20';
 /* 站点部署在根路径（主站 github.io 与 CF 镜像 workers.dev 均为根），
    这里必须用根路径：早期的 /game-guide/ 前缀是本地目录名遗留，线上不存在，
    导致预缓存全部落空、文章与图片完全不走缓存。 */
@@ -38,11 +39,12 @@ self.addEventListener('fetch', function (e) {
   var url = new URL(req.url);
   if (url.origin !== location.origin) return;      // 第三方（统计接口）不接管
 
-  /* 页面导航：去掉 query 缓存秒回（?a=xxx 深链由页面 JS 自己处理），后台静默更新 */
+  /* 页面导航：网络优先拿最新版，超时/失败才回退缓存。
+     缓存 key 用去掉 query 的 path（?a=xxx 深链由页面 JS 自己处理）。 */
   if (req.mode === 'navigate' || (req.headers.get('accept') || '').indexOf('text/html') >= 0) {
     var path = url.pathname;
     path = (path === '/' || path === '/index.html') ? '/' : path;
-    e.respondWith(swr(path));
+    e.respondWith(netFirst(req, path));
     return;
   }
   /* 文章数据与分站页：SWR */
@@ -68,7 +70,23 @@ self.addEventListener('fetch', function (e) {
   }
 });
 
-/* stale-while-revalidate：缓存秒回 + 后台更新 */
+/* 网络优先：先取网络最新版，3.5 秒超时或失败则回退缓存；成功后写回缓存 */
+function netFirst(req, cacheKey) {
+  var net = fetch(req).then(function(res){
+    if(res && res.status === 200){
+      var cp = res.clone();
+      caches.open(CACHE).then(function(c){ c.put(cacheKey, cp); });
+    }
+    return res;
+  });
+  var timeout = new Promise(function(resolve){ setTimeout(function(){ resolve(null); }, 3500); });
+  return Promise.race([net, timeout]).then(function(res){
+    if(res) return res;
+    return caches.match(cacheKey).then(function(hit){ return hit || net; });
+  }).catch(function(){ return caches.match(cacheKey); });
+}
+
+/* stale-while-revalidate：缓存秒回 + 后台更新（仅用于文章数据/分站） */
 function swr(req) {
   return caches.open(CACHE).then(function (c) {
     return c.match(req).then(function (hit) {
