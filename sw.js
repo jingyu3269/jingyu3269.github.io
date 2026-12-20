@@ -1,12 +1,12 @@
 /* 站点加速 Service Worker
  * 策略：
- *  - 页面导航（index.html 及 ?a= 深链）：网络优先 + 缓存兜底（3.5s 超时）
- *    —— 保证改版后重新打开就看到最新内容，不再需要刷两次
+ *  - 页面导航（index.html 及 ?a= 深链）：网络优先 + 缓存兜底（2s 超时）
+ *    —— 保证改版后重新打开就看到最新内容；境外节点抖动时 2s 内回退缓存，不再干等
  *  - articles.js / g/ 分站页：SWR —— 缓存秒回，后台静默更新
  *  - 图片等静态资源：缓存优先（内容带 hash 语义，基本不变）
  *  - 统计接口等第三方请求：完全不接管
  */
-var CACHE = 'gg-v27';
+var CACHE = 'gg-v28';
 /* 站点部署在根路径（主站 github.io 与 CF 镜像 workers.dev 均为根），
    这里必须用根路径：早期的 /game-guide/ 前缀是本地目录名遗留，线上不存在，
    导致预缓存全部落空、文章与图片完全不走缓存。 */
@@ -79,7 +79,9 @@ function netFirst(req, cacheKey) {
     }
     return res;
   });
-  var timeout = new Promise(function(resolve){ setTimeout(function(){ resolve(null); }, 3500); });
+  /* 2s 超时：境外节点偶发 19~30s 抖动，尽快回退缓存让回访用户看到内容；
+     网络正常时（<0.8s）仍走网络拿最新，SWR 后台会继续更新缓存。 */
+  var timeout = new Promise(function(resolve){ setTimeout(function(){ resolve(null); }, 2000); });
   return Promise.race([net, timeout]).then(function(res){
     if(res) return res;
     return caches.match(cacheKey).then(function(hit){ return hit || net; });
