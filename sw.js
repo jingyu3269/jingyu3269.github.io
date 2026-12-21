@@ -6,11 +6,11 @@
  *  - 图片等静态资源：缓存优先（内容带 hash 语义，基本不变）
  *  - 统计接口等第三方请求：完全不接管
  */
-var CACHE = 'gg-v29';
+var CACHE = 'gg-v30';
 /* 站点部署在根路径（主站 github.io 与 CF 镜像 workers.dev 均为根），
    这里必须用根路径：早期的 /game-guide/ 前缀是本地目录名遗留，线上不存在，
    导致预缓存全部落空、文章与图片完全不走缓存。 */
-var SWR_URLS = ['/', '/index.html', '/stats.html', '/assets/articles.js', '/assets/bg.webp', '/assets/mascot-cake-v2.webp', '/assets/cover-yongheng-v2.webp', '/assets/cover-qlzw.webp', '/assets/icon-qlzw-v2.webp'];
+var SWR_URLS = ['/', '/index.html', '/stats.html', '/assets/articles.js', '/assets/bg.webp', '/assets/mascot-cake-v2.webp', '/assets/cover-yongheng-v2.webp', '/assets/cover-qlzw.webp', '/assets/icon-qlzw-v2.webp', '/assets/cover-jzpx.webp', '/assets/icon-jzpx.webp'];
 
 self.addEventListener('install', function (e) {
   e.waitUntil(
